@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gold Order Demo</title>
+<style>
+:root{--gold:#a87b22;--ink:#1f2937;--line:#d9d4c7;--soft:#faf7ef}
+*{box-sizing:border-box}
+body{margin:0;background:#ece8de;color:var(--ink);font:15px/1.6 "Segoe UI",Tahoma,sans-serif}
+.bar{position:sticky;top:0;z-index:2;background:#14213d;color:#fff;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar .sp{flex:1}
+button{font:inherit;border:1px solid var(--gold);background:#fff;color:var(--ink);border-radius:8px;padding:5px 12px;cursor:pointer}
+button.on,button.main{background:var(--gold);color:#fff}
+.sheet{max-width:860px;margin:14px auto;background:#fff;border-radius:10px;padding:18px;box-shadow:0 2px 10px #0002}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:3px solid var(--gold);padding-bottom:10px}
+header b{font-size:20px;color:var(--gold)}
+h1{font-size:22px;margin:0;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}
+label{display:block;font-size:12px;color:#6b7280}
+input,select,textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:7px;padding:5px 8px;background:#fff;color:var(--ink)}
+.model{border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0}
+.head{display:flex;justify-content:space-between;align-items:center}
+.photo img{max-width:100%;max-height:150px;display:block;margin-top:6px;border-radius:8px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th,td{border:1px solid var(--line);padding:4px 6px;text-align:center}
+th,tfoot td{background:var(--soft)}
+td input,td select{text-align:center;min-width:70px}
+.totals{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--soft);border:2px solid var(--gold);border-radius:10px;padding:10px 14px;font-weight:700;font-size:17px}
+.note{font-size:12px;color:#6b7280}
+@media print{
+ @page{size:A4;margin:10mm}
+ body{background:#fff;font-size:12px}
+ .bar,.noprint{display:none!important}
+ .sheet{box-shadow:none;margin:0;padding:0;max-width:none}
+ .grid{grid-template-columns:repeat(3,1fr)}
+ table{min-width:0}
+ input,select,textarea{border:0;padding:0;appearance:none}
+ .model{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="bar"><a href="jewel.html" style="color:#fff;text-decoration:none">← MAR Jewellers</a>
+ <button data-l="ar">العربية</button><button data-l="en">English</button><button data-l="ur">اردو</button>
+ <span class="sp"></span>
+ <button id="new" data-t="new"></button><button id="save" class="main" data-t="save"></button><button id="print" class="main" data-t="print"></button>
+ <select id="saved" style="width:auto"></select>
+</div>
+<div class="sheet">
+ <header>
+  <div><b data-t="brand"></b><div class="note" data-t="demo"></div></div>
+  <h1><span data-t="title"></span><br><small id="no"></small></h1>
+  <div class="note" id="now"></div>
+ </header>
+ <div class="grid">
+  <div><label data-t="cust"></label><input id="cust"></div>
+  <div><label data-t="phone"></label><input id="phone" inputmode="tel" dir="ltr"></div>
+  <div><label data-t="pri"></label><select id="pri"><option value="n" data-t="normal"></option><option value="u" data-t="urgent"></option></select></div>
+  <div><label data-t="odate"></label><input id="odate" type="date"></div>
+  <div><label data-t="ddate"></label><input id="ddate" type="date"></div>
+  <div><label data-t="status"></label><select id="status"><option value="0" data-t="s0"></option><option value="1" data-t="s1"></option><option value="2" data-t="s2"></option><option value="3" data-t="s3"></option></select></div>
+ </div>
+ <div id="models"></div>
+ <button id="add" class="noprint" data-t="addm"></button>
+ <div><label data-t="notes"></label><textarea id="notes" rows="2"></textarea></div>
+ <div class="totals"><span><span data-t="tm"></span>: <span id="tm"></span></span><span><span data-t="tp"></span>: <span id="tp"></span></span><span><span data-t="tw"></span>: <span id="tw"></span></span></div>
+ <p class="note noprint" data-t="help"></p>
+</div>
+<script>
+const T={
+ar:{brand:"مصنع الذهب التجريبي",demo:"نموذج تجريبي",title:"طلب تصنيع ذهب",cust:"اسم العميل",phone:"رقم الجوال",pri:"أولوية الطلب",normal:"عادي",urgent:"مستعجل",odate:"تاريخ الطلب",ddate:"التسليم المطلوب",status:"حالة الطلب",s0:"طلب",s1:"قيد التصنيع",s2:"جاهز",s3:"تم التسليم",model:"الموديل",mname:"اسم الموديل",type:"النوع",t0:"بناجر",t1:"خاتم",t2:"سلسال",t3:"طقم",t4:"أخرى",color:"اللون",c0:"أصفر",c1:"أبيض",c2:"وردي",karat:"العيار",ssize:"مقاس العينة",sw:"وزن العينة (جم)",photo:"صورة الموديل",size:"المقاس",qty:"العدد",piece:"وزن القطعة",line:"وزن الكمية",mt:"إجمالي الموديل (تقريبي)",row:"+ مقاس",addm:"+ موديل جديد",del:"حذف",notes:"ملاحظات",tm:"عدد الموديلات",tp:"إجمالي القطع",tw:"إجمالي الوزن (جم) تقريبي",new:"طلب جديد",save:"حفظ",print:"طباعة",saved:"الطلبات المحفوظة",ok:"تم حفظ الطلب",fail:"تعذر الحفظ. اطبع الطلب.",sure:"هل تريد مسح الطلب الحالي غير المحفوظ؟",help:"وزن القطعة = وزن العينة × المقاس ÷ مقاس العينة. الأوزان تقريبية."},
+en:{brand:"Demo Gold Factory",demo:"Sample only",title:"Gold Manufacturing Order",cust:"Customer name",phone:"Mobile",pri:"Priority",normal:"Normal",urgent:"Urgent",odate:"Order date",ddate:"Delivery date",status:"Status",s0:"Ordered",s1:"In production",s2:"Ready",s3:"Delivered",model:"Model",mname:"Model name",type:"Type",t0:"Bangles",t1:"Ring",t2:"Chain",t3:"Set",t4:"Other",color:"Colour",c0:"Yellow",c1:"White",c2:"Rose",karat:"Karat",ssize:"Sample size",sw:"Sample weight (g)",photo:"Model photo",size:"Size",qty:"Quantity",piece:"Weight per piece",line:"Line weight",mt:"Model total (approx.)",row:"+ Size",addm:"+ Add model",del:"Remove",notes:"Notes",tm:"Models",tp:"Total pieces",tw:"Total weight (g), approx.",new:"New order",save:"Save",print:"Print",saved:"Saved orders",ok:"Order saved",fail:"Could not save. Print the order.",sure:"Discard the current unsaved order?",help:"Weight per piece = sample weight × size ÷ sample size. Weights are approximate."},
+ur:{brand:"ڈیمو گولڈ فیکٹری",demo:"صرف نمونہ",title:"سونے کا آرڈر",cust:"گاہک کا نام",phone:"موبائل نمبر",pri:"آرڈر کی ترجیح",normal:"عام",urgent:"فوری",odate:"آرڈر کی تاریخ",ddate:"ڈیلیوری کی تاریخ",status:"حالت",s0:"آرڈر",s1:"بن رہا ہے",s2:"تیار",s3:"دے دیا",model:"ماڈل",mname:"ماڈل کا نام",type:"قسم",t0:"چوڑیاں",t1:"انگوٹھی",t2:"چین",t3:"سیٹ",t4:"دیگر",color:"رنگ",c0:"پیلا",c1:"سفید",c2:"گلابی",karat:"قیراط",ssize:"نمونے کا سائز",sw:"نمونے کا وزن (گرام)",photo:"ماڈل کی تصویر",size:"سائز",qty:"تعداد",piece:"فی پیس وزن",line:"کل وزن",mt:"ماڈل کا ٹوٹل (اندازاً)",row:"+ سائز",addm:"+ نیا ماڈل",del:"ہٹائیں",notes:"نوٹ",tm:"ماڈل",tp:"کل پیس",tw:"کل وزن (گرام) اندازاً",new:"نیا آرڈر",save:"محفوظ کریں",print:"پرنٹ",saved:"محفوظ آرڈر",ok:"آرڈر محفوظ ہو گیا",fail:"محفوظ نہیں ہوا۔ پرنٹ نکال لیں۔",sure:"موجودہ آرڈر محفوظ نہیں، مٹا دیں؟",help:"فی پیس وزن = نمونے کا وزن × سائز ÷ نمونے کا سائز۔ وزن اندازاً ہے۔"}};
+const $=s=>document.querySelector(s),KEY="goldDemoOrders";
+const FIELDS=["cust","phone","pri","odate","ddate","status","notes"];
+let lang="ar",order,dirty=false;
+const day=d=>new Date(Date.now()+d*864e5).toLocaleDateString("en-CA");
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
+const blankModel=()=>({name:"",type:"0",color:"0",karat:"21",ssize:17,sw:7,photo:"",rows:[{size:17,qty:12,color:"0"}]});
+function blank(){const n=load().reduce((m,o)=>Math.max(m,+o.no.slice(3)),0)+1;
+ return{no:"GO-"+String(n).padStart(5,"0"),cust:"",phone:"",pri:"n",odate:day(0),ddate:day(4),status:"0",notes:"",models:[blankModel()]}}
+function el(tag,attrs={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs))k.startsWith("on")?e[k]=v:e.setAttribute(k,v);e.append(...kids);return e}
+function input(obj,key,attrs={}){const i=el("input",attrs);i.value=obj[key];i.oninput=()=>{obj[key]=i.value;dirty=true;calc()};return i}
+function select(obj,key,opts){const s=el("select",{},...opts.map(([v,t])=>el("option",{value:v},t)));s.value=obj[key];s.onchange=()=>{obj[key]=s.value;dirty=true};return s}
+const field=(label,node)=>el("div",{},el("label",{},label),node);
+const num={type:"number",min:"0",step:"any"};
+function render(){
+ const t=T[lang];
+ document.documentElement.lang=lang;document.documentElement.dir=lang==="en"?"ltr":"rtl";
+ document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t[e.dataset.t]);
+ document.querySelectorAll("[data-l]").forEach(b=>b.classList.toggle("on",b.dataset.l===lang));
+ $("#no").textContent=order.no;
+ FIELDS.forEach(f=>$("#"+f).value=order[f]);
+ const colors=[["0",t.c0],["1",t.c1],["2",t.c2]];
+ $("#models").replaceChildren(...order.models.map((m,i)=>{
+  const file=el("input",{type:"file",accept:"image/*",class:"noprint"});
+  file.onchange=()=>{const f=file.files[0];if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,500/Math.max(img.width,img.height)),c=el("canvas",{width:img.width*k,height:img.height*k});c.getContext("2d").drawImage(img,0,0,c.width,c.height);m.photo=c.toDataURL("image/jpeg",.8);URL.revokeObjectURL(img.src);dirty=true;render()};img.src=URL.createObjectURL(f)};
+  const photo=el("div",{class:"photo"},el("label",{},t.photo),file);
+  if(m.photo)photo.append(el("img",{src:m.photo,alt:""}));
+  const rows=m.rows.map((r,j)=>el("tr",{},el("td",{},input(r,"size",num)),el("td",{},select(r,"color",colors)),el("td",{},input(r,"qty",{type:"number",min:"0",step:"1"})),el("td",{class:"pw"}),el("td",{class:"lw"}),el("td",{class:"noprint"},el("button",{onclick:()=>{m.rows.splice(j,1);dirty=true;render()}},"×"))));
+  return el("section",{class:"model"},
+   el("div",{class:"head"},el("b",{},t.model+" "+(i+1)),el("button",{class:"noprint",onclick:()=>{order.models.splice(i,1);dirty=true;render()}},t.del)),
+   el("div",{class:"grid"},field(t.mname,input(m,"name")),field(t.type,select(m,"type",[0,1,2,3,4].map(n=>[String(n),t["t"+n]]))),field(t.color,select(m,"color",colors)),field(t.karat,select(m,"karat",["18","21","22","24"].map(k=>[k,k+"K"]))),field(t.ssize,input(m,"ssize",num)),field(t.sw,input(m,"sw",num)),photo),
+   el("div",{class:"scroll"},el("table",{},el("thead",{},el("tr",{},...[t.size,t.color,t.qty,t.piece,t.line].map(h=>el("th",{},h)),el("th",{class:"noprint"}))),el("tbody",{},...rows),el("tfoot",{},el("tr",{},el("td",{colspan:"2"},t.mt),el("td",{class:"mq"}),el("td"),el("td",{class:"mw"}),el("td",{class:"noprint"}))))),
+   el("button",{class:"noprint",onclick:()=>{const last=m.rows[m.rows.length-1];m.rows.push({size:last?+last.size+1:m.ssize,qty:last?last.qty:12,color:last?last.color:m.color});dirty=true;render()}},t.row));
+ }));
+ const s=$("#saved");s.replaceChildren(el("option",{value:""},t.saved),...load().map(o=>el("option",{value:o.no},o.no+" "+o.cust)));
+ calc();
+}
+function calc(){
+ let pieces=0,weight=0;
+ document.querySelectorAll(".model").forEach((box,i)=>{
+  const m=order.models[i];let q=0,w=0;
+  box.querySelectorAll("tbody tr").forEach((tr,j)=>{const r=m.rows[j];
+   const pw=+m.ssize>0?Math.round(m.sw*r.size/m.ssize*1000)/1000:0,n=Math.max(0,Math.floor(+r.qty||0)),lw=Math.round(pw*n*1000)/1000;
+   tr.querySelector(".pw").textContent=pw.toFixed(3);tr.querySelector(".lw").textContent=lw.toFixed(3);q+=n;w+=lw});
+  box.querySelector(".mq").textContent=q;box.querySelector(".mw").textContent=w.toFixed(3);pieces+=q;weight+=w;
+ });
+ $("#tm").textContent=order.models.length;$("#tp").textContent=pieces;$("#tw").textContent=weight.toFixed(3);
+}
+FIELDS.forEach(f=>$("#"+f).addEventListener("input",e=>{order[f]=e.target.value;dirty=true}));
+document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lang=b.dataset.l;render()});
+$("#add").onclick=()=>{order.models.push(blankModel());dirty=true;render()};
+$("#save").onclick=()=>{const all=load().filter(o=>o.no!==order.no);all.push(order);try{localStorage.setItem(KEY,JSON.stringify(all));dirty=false;render();alert(T[lang].ok)}catch(e){alert(T[lang].fail)}};
+$("#new").onclick=()=>{if(dirty&&!confirm(T[lang].sure))return;order=blank();dirty=false;render()};
+$("#saved").onchange=e=>{const o=load().find(x=>x.no===e.target.value);if(!o||(dirty&&!confirm(T[lang].sure))){e.target.value="";return}order=o;dirty=false;render()};
+$("#print").onclick=()=>print();
+setInterval(()=>$("#now").textContent=new Date().toLocaleString("en-GB",{timeZone:"Asia/Riyadh"}),1000);
+order=blank();render();
+</script>
+</body>
+</html>
